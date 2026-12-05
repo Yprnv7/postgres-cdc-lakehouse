@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Literal, Optional, Tuple, cast
 
 from pydantic import ValidationError
 
-from consumer.models import DEFAULT_SALT, CustomerEvent, DeadLetterRecord, OrderEvent
+from consumer.models import CustomerEvent, DeadLetterRecord, OrderEvent, get_default_salt
 from consumer.storage import LakehouseStorage
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -34,7 +34,7 @@ class CDCSinkWorker:
         salt: Optional[str] = None,
     ):
         self.storage = storage or LakehouseStorage(db_path=db_path)
-        self.salt = salt or os.getenv("PII_HASH_SALT", "enterprise_gdpr_compliance_salt_2026")
+        self.salt = salt or get_default_salt()
         self.processed_count = 0
         self.dlq_count = 0
         self.customer_count = 0
@@ -98,7 +98,7 @@ class CDCSinkWorker:
                     "__ts_ms", int(datetime.now(timezone.utc).timestamp() * 1000)
                 ),
             )
-            row = cust_event.to_lakehouse_row(salt=self.salt or DEFAULT_SALT)
+            row = cust_event.to_lakehouse_row(salt=self.salt)
             self.storage.insert_raw_customer_cdc([row])
             self.customer_count += 1
             return True, None

@@ -3,15 +3,22 @@
 from __future__ import annotations
 
 import hashlib
+import os
+import secrets
 from datetime import datetime, timezone
 from typing import Any, Dict, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
-DEFAULT_SALT = "enterprise_gdpr_compliance_salt_2026"
+_EPHEMERAL_FALLBACK_SALT = secrets.token_hex(16)
 
 
-def hash_pii(value: Optional[str], salt: str = DEFAULT_SALT) -> Optional[str]:
+def get_default_salt() -> str:
+    """Return configured PII_HASH_SALT or an ephemeral per-process fallback."""
+    return os.getenv("PII_HASH_SALT") or _EPHEMERAL_FALLBACK_SALT
+
+
+def hash_pii(value: Optional[str], salt: Optional[str] = None) -> Optional[str]:
     """Deterministically hash sensitive PII (email, phone) using salted SHA-256.
 
     Complies with EU GDPR Pseudonymization (Recital 28) and India DPDP 2023.
@@ -19,9 +26,10 @@ def hash_pii(value: Optional[str], salt: str = DEFAULT_SALT) -> Optional[str]:
     """
     if not value or not value.strip():
         return None
+    resolved_salt = salt if salt is not None else get_default_salt()
     normalized = value.strip().lower()
     hasher = hashlib.sha256()
-    hasher.update(salt.encode("utf-8"))
+    hasher.update(resolved_salt.encode("utf-8"))
     hasher.update(normalized.encode("utf-8"))
     return f"sha256:{hasher.hexdigest()}"
 
@@ -59,13 +67,14 @@ class CustomerEvent(BaseModel):
             raise ValueError(f"Invalid email address: {v}")
         return v
 
-    def to_lakehouse_row(self, salt: str = DEFAULT_SALT) -> Dict[str, Any]:
+    def to_lakehouse_row(self, salt: Optional[str] = None) -> Dict[str, Any]:
         """Convert to sanitized warehouse dictionary with hashed PII."""
+        resolved_salt = salt if salt is not None else get_default_salt()
         return {
             "customer_id": self.customer_id,
             "name": self.name,
-            "email_hash": hash_pii(self.email, salt=salt),
-            "phone_hash": hash_pii(self.phone, salt=salt) if self.phone else None,
+            "email_hash": hash_pii(self.email, salt=resolved_salt),
+            "phone_hash": hash_pii(self.phone, salt=resolved_salt) if self.phone else None,
             "tier": self.tier,
             "address_street": self.address_street,
             "address_city": self.address_city,

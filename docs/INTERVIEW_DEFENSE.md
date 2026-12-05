@@ -1,4 +1,4 @@
-# PostgreSQL CDC Lakehouse — Interview Defense Guide
+# PostgreSQL CDC Lakehouse: Interview Defense Guide
 
 ## 1. The 30-Second Elevator Pitch
 "I built **PostgreSQL CDC Lakehouse** to solve the dual challenges of data freshness and schema fragility in analytical ETL pipelines. Traditional batch syncs put heavy query load on production OLTP databases, offer zero visibility between runs, and silently break when client payloads mutate.

@@ -21,11 +21,10 @@ jobs:
           python-version: "3.11"
       - name: Install dependencies
         run: |
-          pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install --require-hashes -r requirements-dev.lock
       - name: Lint & Type Check (Ruff + Mypy)
         run: |
           ruff check consumer/ generator_app/ tests/ scripts/
           mypy consumer/
       - name: Unit & Integration Tests
-        run: pytest tests/ -v --cov=consumer --cov-fail-under=80
+        run: PYTHONPATH=. pytest tests/ -v --cov=consumer --cov-fail-under=80

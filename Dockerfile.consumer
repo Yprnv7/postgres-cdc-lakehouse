@@ -8,9 +8,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY pyproject.toml .
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir pydantic rich duckdb httpx
+COPY requirements.lock .
+RUN pip install --no-cache-dir --require-hashes -r requirements.lock
+ENV PYTHONPATH=/app
 
 COPY consumer/ ./consumer/
 COPY contracts/ ./contracts/
